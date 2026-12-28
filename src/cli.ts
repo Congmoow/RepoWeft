@@ -1,5 +1,6 @@
 import { Command } from 'commander';
 import { registerQueryCommands } from './cli/queries.js';
+import { registerSkillCommands } from './cli/skill.js';
 
 import { runAffected } from './commands/affected.js';
 import { runAgents } from './commands/agents.js';
@@ -98,6 +99,7 @@ program
   );
 
 registerQueryCommands(program);
+registerSkillCommands(program);
 
 try {
   await program.parseAsync(process.argv);

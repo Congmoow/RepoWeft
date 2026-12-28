@@ -1,14 +1,16 @@
 {
   "name": "repo-mapper-cli",
   "version": "0.1.0",
-  "description": "Local MCP server that gives AI coding agents on-demand, always-fresh structural queries over your codebase.",
+  "description": "Local-first code intelligence and repository navigation for AI coding agents via Skill, CLI, and optional MCP.",
   "type": "module",
   "packageManager": "pnpm@10.12.4",
   "bin": {
-    "repomapper": "./dist/cli.js"
+    "repomapper": "./dist/cli.js",
+    "repoweft": "./dist/cli.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "skills"
   ],
   "engines": {
     "node": ">=22"
@@ -37,17 +39,19 @@
     "cli",
     "ai-agent",
     "repository-map",
-    "developer-tools"
+    "developer-tools",
+    "agent-skills",
+    "code-navigation"
   ],
   "author": "WangZhongWu",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Congmoow/RepoMapper.git"
+    "url": "git+https://github.com/Congmoow/RepoWeft.git"
   },
-  "homepage": "https://github.com/Congmoow/RepoMapper#readme",
+  "homepage": "https://github.com/Congmoow/RepoWeft#readme",
   "bugs": {
-    "url": "https://github.com/Congmoow/RepoMapper/issues"
+    "url": "https://github.com/Congmoow/RepoWeft/issues"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
