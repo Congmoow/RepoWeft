@@ -1,4 +1,5 @@
 import { Command } from 'commander';
+import { registerQueryCommands } from './cli/queries.js';
 
 import { runAffected } from './commands/affected.js';
 import { runAgents } from './commands/agents.js';
@@ -96,7 +97,14 @@ program
     runWithErrorBoundary(() => runAgents(rootPath, options)),
   );
 
-await program.parseAsync(process.argv);
+registerQueryCommands(program);
+
+try {
+  await program.parseAsync(process.argv);
+} catch (caughtError) {
+  error(`错误：${getErrorMessage(caughtError)}`);
+  process.exitCode = 1;
+}
 
 async function runWithErrorBoundary(task: () => Promise<void>): Promise<void> {
   try {

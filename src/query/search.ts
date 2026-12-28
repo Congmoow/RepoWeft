@@ -7,6 +7,7 @@ interface SearchArgs {
   pattern: string;
   kind?: SearchKind | undefined;
   limit?: number | undefined;
+  offset?: number | undefined;
 }
 
 interface SearchMatch {
@@ -22,7 +23,14 @@ interface SearchMatch {
 export async function handleSearch(
   cache: ProjectCache,
   args: SearchArgs,
-): Promise<{ pattern: string; kind: SearchKind; matches: SearchMatch[] }> {
+): Promise<{
+  pattern: string;
+  kind: SearchKind;
+  matches: SearchMatch[];
+  total: number;
+  offset: number;
+  truncated: boolean;
+}> {
   await cache.refresh();
   const kind = args.kind ?? 'file';
   const pattern = args.pattern;
@@ -63,10 +71,15 @@ export async function handleSearch(
     }
   }
 
+  const offset = Math.min(matches.length, Math.max(0, Math.floor(args.offset ?? 0)));
+  const page = matches.slice(offset, offset + limit);
   return {
     pattern,
     kind,
-    matches: matches.slice(0, limit),
+    matches: page,
+    total: matches.length,
+    offset,
+    truncated: offset + page.length < matches.length,
   };
 }
 
