@@ -63,6 +63,16 @@ describe('ProjectCache', () => {
     expect(cache.getPendingChanges()).toEqual([]);
   });
 
+  test('changing an exported function removes stale calls from unchanged callers', async () => {
+    const cache = new ProjectCache(fixtureRoot, { watch: false });
+    await cache.ensureReady();
+    expect(cache.getCallGraph().edges.some((edge) => edge.to.symbol === 'helper')).toBe(true);
+    await fs.writeFile(originalUtilsPath, 'export function renamed(): string { return "ok"; }');
+    cache.markDirty('src/utils.ts', 'change');
+    await cache.refresh();
+    expect(cache.getCallGraph().edges.some((edge) => edge.to.symbol === 'helper')).toBe(false);
+  });
+
   test('新增文件时重新扫描并重建索引', async () => {
     const cache = new ProjectCache(fixtureRoot, { watch: false });
     await cache.ensureReady();

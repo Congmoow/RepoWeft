@@ -1,0 +1,45 @@
+{
+  "revision": "b9d44add5183b9d091501b036d461ed4897113e1",
+  "node": "v24.24.0",
+  "platform": "linux",
+  "target": "apps/desktop/src/api/queryKeys.ts",
+  "knownDependent": "apps/desktop/src/entities/banks/useBanks.ts",
+  "samples": [
+    {
+      "cliColdMs": 620,
+      "cliWarmMs": 447,
+      "mcpStartupAndFirstMs": 552,
+      "mcpWarmMs": 2,
+      "cliBytes": 1385,
+      "mcpTextBytes": 1525,
+      "dependents": 21,
+      "cacheState": "hit",
+      "indexedFiles": 543,
+      "parity": true
+    },
+    {
+      "cliColdMs": 861,
+      "cliWarmMs": 813,
+      "mcpStartupAndFirstMs": 708,
+      "mcpWarmMs": 8,
+      "cliBytes": 1385,
+      "mcpTextBytes": 1525,
+      "dependents": 21,
+      "cacheState": "hit",
+      "indexedFiles": 543,
+      "parity": true
+    },
+    {
+      "cliColdMs": 1123,
+      "cliWarmMs": 634,
+      "mcpStartupAndFirstMs": 730,
+      "mcpWarmMs": 6,
+      "cliBytes": 1385,
+      "mcpTextBytes": 1525,
+      "dependents": 21,
+      "cacheState": "hit",
+      "indexedFiles": 543,
+      "parity": true
+    }
+  ]
+}

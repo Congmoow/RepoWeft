@@ -30,6 +30,7 @@ node dist/cli.js impact -C /path/to/repo --path src/main.ts --depth 2 --limit 40
 
 CLI 新增 `index`、`overview`、`tree`、`search`、`grep`、`inspect`、`imports`、`dependents`、`hubs`、`impact`、`path`、`status`、`batch`，详见[命令契约](skills/repo-weft/references/commands.md)。本地索引按内容哈希、格式与提取器版本校验，跨进程增量复用，损坏时安全回退。可用 `REPOWEFT_NO_CACHE=1` 禁用缓存，或用 `REPOWEFT_CACHE_DIR` 指定缓存位置。原 MCP 仍可选用。
 
+[验证报告与可复现基准测试](docs/skill-first-validation.md)记录了 CLI/MCP 的实测一致性、延迟和当前能力边界。
 
 ## 为什么需要 RepoMapper？
 

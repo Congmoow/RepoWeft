@@ -120,5 +120,8 @@ describe('shared query CLI', () => {
       'old.ts',
       'stage.ts',
     ]);
+    await fs.mkdir(path.join(root, 'nested'));
+    await fs.writeFile(path.join(root, 'nested', '新文件.ts'), 'new');
+    expect(await readChangedPaths(path.join(root, 'nested'))).toEqual(['新文件.ts']);
   });
 });

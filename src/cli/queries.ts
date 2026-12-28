@@ -275,17 +275,22 @@ async function queryAction(root: string, raw: unknown): Promise<void> {
 /** Untracked, staged and unstaged paths; NUL framing preserves punctuation. Deleted roots remain
  * missing and are reported rather than fabricated from the current graph. */
 export async function readChangedPaths(root: string): Promise<string[]> {
+  const options = { cwd: path.resolve(root), windowsHide: true, maxBuffer: 8 * 1024 * 1024 };
+  const prefixResult = await execFileAsync('git', ['rev-parse', '--show-prefix'], options);
+  const prefix = prefixResult.stdout.replace(/\r?\n$/, '');
   const { stdout } = await execFileAsync(
     'git',
-    ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames'],
-    { cwd: path.resolve(root), windowsHide: true, maxBuffer: 8 * 1024 * 1024 },
+    ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames', '--', '.'],
+    options,
   );
   return [
     ...new Set(
       stdout
         .split('\0')
         .filter(Boolean)
-        .map((entry) => entry.slice(3)),
+        .map((entry) => entry.slice(3))
+        .filter((entry) => entry.startsWith(prefix))
+        .map((entry) => entry.slice(prefix.length)),
     ),
   ].sort();
 }

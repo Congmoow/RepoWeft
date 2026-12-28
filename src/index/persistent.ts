@@ -17,7 +17,7 @@ import { extractSymbols, extractSymbolsForFile, isSymbolFile } from '../core/sym
 
 const INDEX_SCHEMA = 1;
 // This version must change whenever extraction or resolution semantics change.
-const EXTRACTOR_VERSION = 'repoweft-structural-1';
+const EXTRACTOR_VERSION = 'repoweft-structural-2';
 const MAX_CACHE_BYTES = 64 * 1024 * 1024;
 const symbol = z.object({
   name: z.string(),
@@ -81,7 +81,7 @@ function equalList(a: string[], b: string[]): boolean {
 function isStructural(file: string): boolean {
   return isImportGraphFile(file) || isSymbolFile(file);
 }
-function resolutionInput(file: string): boolean {
+export function resolutionInput(file: string): boolean {
   return /(^|\/)(go\.mod|go\.work|tsconfig[^/]*\.json|jsconfig[^/]*\.json|package\.json|pyproject\.toml|setup\.cfg|repomapper\.config\.json|\.gitignore)$/.test(
     file,
   );

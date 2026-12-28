@@ -127,6 +127,21 @@ describe('buildImportGraph', () => {
     ).toHaveLength(2);
   });
 
+  test('resolves nested Go modules and sibling module imports from monorepo root', async () => {
+    const root = 'tests/fixtures/go-monorepo';
+    const scan = await scanRepository(root, await loadConfig(root));
+    const graph = await buildImportGraph(root, scan);
+    expect(graph.dependsOn.get('api/main.go')).toEqual(['api/internal/service/service.go']);
+    expect(graph.dependsOn.get('api/internal/service/service.go')).toEqual(['pkg/pkg.go']);
+    expect(await extractGoImportEdgesForFile(root, 'api/main.go', scan)).toEqual([
+      {
+        from: 'api/main.go',
+        to: 'api/internal/service/service.go',
+        specifiers: ['example.com/mono/api/internal/service'],
+      },
+    ]);
+  });
+
   test('Python-only 项目报告包含 import graph summary', async () => {
     const rootPath = 'tests/fixtures/python-project';
     const config = await loadConfig(rootPath);

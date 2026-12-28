@@ -1,0 +1,45 @@
+{
+  "revision": "75597ec9e50ce3dbb4cc6b4c57577da643df507e",
+  "node": "v24.24.0",
+  "platform": "linux",
+  "target": "api/internal/service/order.go",
+  "knownDependent": "api/internal/handler/order.go",
+  "samples": [
+    {
+      "cliColdMs": 790,
+      "cliWarmMs": 519,
+      "mcpStartupAndFirstMs": 454,
+      "mcpWarmMs": 3,
+      "cliBytes": 168,
+      "mcpTextBytes": 208,
+      "dependents": 1,
+      "cacheState": "hit",
+      "indexedFiles": 235,
+      "parity": true
+    },
+    {
+      "cliColdMs": 517,
+      "cliWarmMs": 663,
+      "mcpStartupAndFirstMs": 542,
+      "mcpWarmMs": 3,
+      "cliBytes": 168,
+      "mcpTextBytes": 208,
+      "dependents": 1,
+      "cacheState": "hit",
+      "indexedFiles": 235,
+      "parity": true
+    },
+    {
+      "cliColdMs": 650,
+      "cliWarmMs": 464,
+      "mcpStartupAndFirstMs": 570,
+      "mcpWarmMs": 4,
+      "cliBytes": 168,
+      "mcpTextBytes": 208,
+      "dependents": 1,
+      "cacheState": "hit",
+      "indexedFiles": 235,
+      "parity": true
+    }
+  ]
+}

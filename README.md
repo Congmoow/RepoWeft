@@ -30,6 +30,7 @@ After the updated package is installed, use `repoweft skill install --target cod
 
 The new CLI offers `index`, `overview`, `tree`, `search`, `grep`, `inspect`, `imports`, `dependents`, `hubs`, `impact`, `path`, `status` and `batch`. See [query contracts](skills/repo-weft/references/commands.md). The default local cache validates file content hashes, schema and extractor version across processes; it skips reparsing unchanged sources and falls back safely if corrupt or unavailable. Set `REPOWEFT_NO_CACHE=1` to disable or `REPOWEFT_CACHE_DIR` to redirect. The optional legacy MCP mode remains available.
 
+See the [validation report and reproducible benchmark](docs/skill-first-validation.md) for measured CLI/MCP parity, latency, and known limitations.
 
 ## Why RepoMapper
 

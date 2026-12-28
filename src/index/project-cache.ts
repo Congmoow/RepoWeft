@@ -1,15 +1,14 @@
 import path from 'node:path';
-import { cacheDirectory, loadOrBuildIndex, type PersistentIndexInfo } from './persistent.js';
+import {
+  cacheDirectory,
+  loadOrBuildIndex,
+  resolutionInput,
+  type PersistentIndexInfo,
+} from './persistent.js';
 
 import chokidar, { type FSWatcher } from 'chokidar';
 
-import {
-  buildCallGraph,
-  buildCallGraphFromEdges,
-  extractCallEdgesForFile,
-  type CallEdge,
-  type CallGraph,
-} from '../core/call-graph.js';
+import { buildCallGraph, type CallGraph } from '../core/call-graph.js';
 import { loadConfig } from '../core/config.js';
 import { ContentIndex } from '../core/content-index.js';
 import { detectRepository } from '../core/detector.js';
@@ -157,7 +156,8 @@ export class ProjectCache {
 
     const pending = this.getPendingChanges();
     const needsFullScan = pending.some(
-      (change) => change.event === 'add' || change.event === 'unlink',
+      (change) =>
+        change.event === 'add' || change.event === 'unlink' || resolutionInput(change.path),
     );
 
     if (needsFullScan) {
@@ -288,50 +288,21 @@ export class ProjectCache {
     const scan = this.getScan();
     const currentEdges = this.getImportGraph().edges.filter((edge) => !files.includes(edge.from));
     const nextEdges: ImportEdge[] = [...currentEdges];
-    const currentCallEdges = this.getCallGraph().edges.filter(
-      (edge) => !files.includes(edge.from.file),
-    );
-    const nextCallEdges: CallEdge[] = [...currentCallEdges];
-
+    const nextSymbols = this.getSymbols().filter((entry) => !files.includes(entry.file));
     for (const file of files) {
-      if (!scan.files.includes(file)) {
-        continue;
-      }
-
+      if (!scan.files.includes(file)) continue;
       nextEdges.push(...(await extractImportEdgesForFile(this.rootPath, file, scan)));
-      await this.replaceSymbolsForFile(file);
-      // Content changed; drop cached lines so next grep re-reads this file.
+      const symbols = await extractSymbolsForFile(this.rootPath, file);
+      if (symbols !== undefined) nextSymbols.push(symbols);
       this.contentIndex.invalidate(file);
     }
-
-    this.importGraph = buildImportGraphFromEdges(nextEdges);
-    const symbolByFile = new Map(this.getSymbols().map((entry) => [entry.file, entry.exports]));
-
-    for (const file of files) {
-      if (!scan.files.includes(file)) {
-        continue;
-      }
-
-      nextCallEdges.push(
-        ...(await extractCallEdgesForFile(
-          this.rootPath,
-          file,
-          this.getImportGraph(),
-          symbolByFile,
-        )),
-      );
-    }
-
-    this.callGraph = buildCallGraphFromEdges(nextCallEdges);
-  }
-
-  private async replaceSymbolsForFile(file: string): Promise<void> {
-    const nextSymbols = this.getSymbols().filter((entry) => entry.file !== file);
-    const updated = await extractSymbolsForFile(this.rootPath, file);
-    if (updated !== undefined) {
-      nextSymbols.push(updated);
-    }
-    this.symbols = nextSymbols.sort((left, right) => left.file.localeCompare(right.file));
+    const nextGraph = buildImportGraphFromEdges(nextEdges);
+    nextSymbols.sort((left, right) => left.file.localeCompare(right.file));
+    // A changed export can invalidate call edges in otherwise unchanged callers.
+    const nextCalls = await buildCallGraph(this.rootPath, scan, nextGraph, nextSymbols);
+    this.importGraph = nextGraph;
+    this.symbols = nextSymbols;
+    this.callGraph = nextCalls;
   }
 
   private async startWatcher(): Promise<void> {
