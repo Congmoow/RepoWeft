@@ -1,203 +1,217 @@
+<div align="center">
+
 # RepoWeft
 
-[English](./README.md) | [Chinese](./README-zh-CN.md)
+**Understand the codebase before touching the code.**
 
-**A local MCP server that gives AI coding agents on-demand, always-fresh structural queries over a codebase.**
+Skill-first, local-first code intelligence for AI coding agents.
 
-RepoMapper indexes repository structure locally and exposes it through MCP for Claude Code, Cursor, Codex, and other agent clients. Agents can ask for project context, directory slices, symbol search, fan-in/fan-out dependencies, hubs, and impact analysis without repeatedly spending context on grep, glob, and file-by-file rediscovery.
+[![CI](https://github.com/Congmoow/RepoWeft/actions/workflows/ci.yml/badge.svg)](https://github.com/Congmoow/RepoWeft/actions/workflows/ci.yml)
+![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
-RepoMapper runs entirely on your machine. It does not require an AI API key and does not upload source code.
+English · [简体中文](README-zh-CN.md)
 
-![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6?logo=typescript&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22-339933?logo=node.js&logoColor=white)
-![pnpm](https://img.shields.io/badge/pnpm-10.x-f69220?logo=pnpm&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-3.x-6e9f18?logo=vitest&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-blue)
+[Quick start](#quick-start) · [Commands](#command-reference) · [Architecture](#architecture) · [Benchmarks](#benchmarks)
 
-![RepoMapper CLI 使用说明](./images/instruction.png)
+</div>
 
-## Skill-first quick start (v0.2 development)
+RepoWeft gives coding agents a reusable map of a repository: its entry points, symbols, imports, dependents, and the potential impact of edits. Instead of repeatedly rediscovering the same relationships with broad file searches, agents can retrieve the specific structural context they need and then verify the relevant source.
 
-RepoWeft is the new project name; the npm package and `repomapper` binary remain compatible. The additional `repoweft` binary exposes the same commands. Build from source with `pnpm build` until the new version is published.
+The **Agent Skill** guides when and how to query, a **CLI** provides bounded, machine-readable results, and a **persistent local index** reuses prior analysis. MCP is optional, not a prerequisite.
 
-```bash
-node dist/cli.js skill install --target codex -C /path/to/repo
-node dist/cli.js overview -C /path/to/repo --json
-node dist/cli.js impact -C /path/to/repo --path src/main.ts --depth 2 --limit 40
-```
+## Why RepoWeft?
 
-After the updated package is installed, use `repoweft skill install --target codex` (or `claude`, `cursor`, `agents`) in the project root. This copies the [Agent Skill](skills/repo-weft/SKILL.md) locally without changing AGENTS.md, global settings, hooks or existing MCP configuration. `--dry-run` previews the destination. `repoweft skill uninstall --target codex` removes only the unchanged managed skill. No automatic download is performed by the Skill.
+| Capability | What it gives your agent |
+| --- | --- |
+| Repository orientation | Tech stack, entry points, scripts, important files, and bounded directory trees. |
+| Targeted navigation | Find files and symbols, inspect source locations, and perform scoped literal or regex search. |
+| Dependency exploration | Discover direct imports, reverse dependents, hubs, and shortest import paths. |
+| Change impact | Explore the potential reach of specified files or Git working-tree changes before editing. |
+| Reusable context | Reuse a content-validated index across CLI invocations; batch related queries. |
+| Local-first operation | No AI API key, source upload, external analysis service, or vector database required. |
 
-The new CLI offers `index`, `overview`, `tree`, `search`, `grep`, `inspect`, `imports`, `dependents`, `hubs`, `impact`, `path`, `status` and `batch`. See [query contracts](skills/repo-weft/references/commands.md). The default local cache validates file content hashes, schema and extractor version across processes; it skips reparsing unchanged sources and falls back safely if corrupt or unavailable. Set `REPOWEFT_NO_CACHE=1` to disable or `REPOWEFT_CACHE_DIR` to redirect. The optional legacy MCP mode remains available.
+## Quick start
 
-See the [validation report and reproducible benchmark](docs/skill-first-validation.md) for measured CLI/MCP parity, latency, and known limitations.
+**Requirements:** Node.js 22+ and pnpm 10.
 
-## Why RepoMapper
-
-AI coding agents often rediscover the same repository facts before making a change: package scripts, entry points, important files, directory shape, imports, dependents, and likely blast radius. That exploration burns tokens and time, and it repeats whenever the task context changes.
-
-RepoMapper turns repository structure into a queryable local index. An agent can request only the slice it needs: project overview, a bounded tree, files or symbols, direct imports, reverse dependents, dependency hubs, or the transitive impact of a changed file.
-
-The MCP server watches the workspace with `chokidar` and keeps answers fresh as files change. Questions like "who depends on this file?" and "what can this edit affect?" become direct tool calls instead of a manual repository scan.
-
-## Quick Start
-
-Install MCP configuration for supported agent clients, then restart the client:
+The Skill-first implementation is available on `main`. Build from source until the updated npm package is released:
 
 ```bash
-repomapper install --target auto --yes
+git clone https://github.com/Congmoow/RepoWeft.git
+cd RepoWeft
+pnpm install --frozen-lockfile
+pnpm build
+npm install -g .
+repoweft --help
 ```
 
-You can also configure supported clients explicitly:
+You can also run the built CLI directly with `node /absolute/path/to/RepoWeft/dist/cli.js` instead of installing it globally. The Skill expects `repoweft` (or a compatible `repomapper` alias) on the agent's PATH.
+
+### 1. Install the Agent Skill in your project
+
+Run from the **target repository**, not the RepoWeft source checkout:
 
 ```bash
-repomapper install --target claude,cursor,codex --yes
+repoweft skill install --target codex --dry-run
+repoweft skill install --target codex
 ```
 
-During local development, use `pnpm dev --` instead of `repomapper`:
+| Agent | Target | Project-local destination |
+| --- | --- | --- |
+| Codex | `codex` | `.agents/skills/repo-weft/` |
+| Claude Code | `claude` | `.claude/skills/repo-weft/` |
+| Cursor | `cursor` | `.cursor/skills/repo-weft/` |
+| Other compatible agents | `agents` | `.agents/skills/repo-weft/` |
+
+Reopen the project in your agent if needed. The installer copies the bundled [SKILL.md](skills/repo-weft/SKILL.md) and its command reference only. It does not rewrite `AGENTS.md`, global settings, hooks, or existing MCP configuration. It refuses to overwrite unmanaged or modified Skill files.
+
+To remove the unchanged installed Skill:
 
 ```bash
-pnpm dev -- install --target cursor --yes
-pnpm dev -- serve . --mcp
+repoweft skill uninstall --target codex
 ```
 
-To remove the integration, uninstall only the RepoMapper MCP entry while preserving other MCP servers:
+### 2. Explore the repository
 
 ```bash
-repomapper uninstall --target auto --yes
+repoweft overview --limit 20
+repoweft tree src --depth 2 --limit 50
+repoweft search Auth --kind symbol --limit 15
+repoweft inspect src/auth.ts --limit 20
 ```
 
-## MCP Server
+For example, ask your agent:
 
-`repomapper serve --mcp` exposes repository context tools over stdio MCP:
+> Before modifying authentication, locate the implementation, trace its direct dependents, and identify the files I should review or test.
+
+The Skill routes the request to relevant queries and asks the agent to verify source evidence before making changes. For a simple literal lookup, ordinary `rg` or a targeted file read may still be the better choice.
+
+### 3. Check the impact before editing
 
 ```bash
-repomapper serve . --mcp
+repoweft imports src/auth.ts
+repoweft dependents src/auth.ts --limit 20
+repoweft path src/main.ts src/auth.ts
+repoweft impact --path src/auth.ts --depth 2 --limit 40
+repoweft impact --changed --depth 2 --limit 40
 ```
 
-Available tools:
+Paths are relative to the selected repository; replace the illustrative filenames above with real paths in your project. Pass `-C /path/to/repo` to query another checkout without changing directories.
 
-| Tool                      | Purpose                                                                                                          |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `repomapper_context`      | Project overview: name, tech stack, features, entry points, important files, scripts, and served-root warnings.  |
-| `repomapper_tree`         | Bounded directory tree by path and depth.                                                                        |
-| `repomapper_search`       | Search files, directories, symbols, or all result types with token matching and glob-like patterns.              |
-| `repomapper_grep`         | Search file contents by literal text or regex, with optional glob scoping and match limits.                      |
-| `repomapper_file_info`    | File exports, internal symbols, imports, imported-by files, and TS/JS `callsByExport` data with call-site lines. |
-| `repomapper_imports`      | Direct fan-out dependencies for a file, with optional `limit` and `offset`.                                      |
-| `repomapper_dependents`   | Direct fan-in dependents for a file, with optional `limit` and `offset`.                                         |
-| `repomapper_hubs`         | Files with the most dependents.                                                                                  |
-| `repomapper_impact`       | Direct and transitive reverse-dependency impact for changed files, including total and truncation metadata.      |
-| `repomapper_path_between` | Shortest dependency chain showing how a change in one file can propagate to another.                             |
-| `repomapper_refresh`      | Explicitly wait for pending watcher changes and return refreshed status.                                         |
-| `repomapper_status`       | Index status, graph statistics, freshness, pending watcher changes, and machine-readable `nextAction`.           |
+## Command reference
 
-Manual MCP configuration:
+Structural queries emit compact JSON on stdout by default. Results can be bounded, and supported lists report totals and truncation so agents can narrow or page their requests.
+
+| Command | Purpose |
+| --- | --- |
+| `index` / `status` | Build, validate, or inspect the local index. |
+| `overview` / `tree` | Discover project metadata and bounded directory structure. |
+| `search <pattern>` | Search files, directories, or symbols by keyword/glob. |
+| `grep <pattern>` | Search content by literal or regex with optional glob scoping. |
+| `inspect <path>` | Inspect symbols, imports, dependents, and available call evidence. |
+| `imports <path>` | Find direct outgoing dependencies (fan-out). |
+| `dependents <path>` | Find direct incoming dependencies (fan-in). |
+| `hubs` | Rank heavily depended-on files. |
+| `path <from> <to>` | Trace shortest paths in import direction. |
+| `impact --path <path>` | Analyze transitive reverse-dependency impact; repeat `--path` for multiple files or use `--changed`. |
+| `batch --input <file>` | Execute up to 20 validated queries using one index. |
+
+Read the full [command contracts](skills/repo-weft/references/commands.md) for parameters, pagination, output shapes, and limitations. Existing diagnostic commands (`scan`, `doctor`, `affected`, `agents`, `init`) remain available via `repoweft --help`.
+
+### Batch related queries
+
+Save the following as `queries.json`:
+
+```json
+[
+  {"op":"overview","limit":20},
+  {"op":"search","pattern":"Auth","kind":"symbol","limit":15},
+  {"op":"impact","paths":["src/auth.ts"],"depth":2,"limit":30}
+]
+```
+
+```bash
+repoweft batch --input queries.json
+```
+
+This avoids multiple process starts and keeps related operations on a common index snapshot.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[AI coding agent] --> S[Agent Skill]
+    S --> C[CLI / JSON]
+    A -. optional .-> M[MCP server]
+    C --> Q[Shared query layer]
+    M --> Q
+    Q --> I[Structural index]
+    I --> R[Local repository]
+    I <--> P[Persistent cache]
+```
+
+- **Skill:** intent routing, result limits, freshness checks, and source verification.
+- **Query layer:** shared structural operations across the CLI and MCP.
+- **Index:** static import relationships for TypeScript/JavaScript, Python and Go, plus lightweight TS/JS symbol and call extraction.
+- **Cache:** content hashes, schema and extractor-version validation, incremental reuse and safe rebuilds. CLI persistence is outside the repository by default; the optional MCP server maintains a watched in-memory index.
+
+Inspect the cache with `repoweft status`. Set `REPOWEFT_NO_CACHE=1` to disable persistence or `REPOWEFT_CACHE_DIR` to choose its location.
+
+## Optional MCP integration
+
+Prefer the Skill + CLI for on-demand use. If you already use MCP or want a long-running watched index, the legacy stdio server and tool names remain supported:
+
+```bash
+repoweft serve . --mcp
+```
+
+For clients using an MCP JSON configuration, specify the intended workspace root:
 
 ```json
 {
   "mcpServers": {
     "repomapper": {
       "type": "stdio",
-      "command": "repomapper",
-      "args": ["serve", "--mcp"]
+      "command": "repoweft",
+      "args": ["serve", "/absolute/path/to/repo", "--mcp"]
     }
   }
 }
 ```
 
-## Workflow
+The existing `repomapper_*` tools and installation commands are retained for compatibility. Use `repoweft install --print-config codex` to preview a client configuration before making changes; `repoweft install --target codex --yes` installs the MCP entry, while `repoweft uninstall --target codex --yes` removes it.
 
-1. **Lazy scan**: the MCP server starts quickly, then builds an in-memory index on the first query or during background warmup.
-2. **Detect**: RepoMapper detects project name, tech stack, features, entry points, scripts, and high-signal files.
-3. **Index**: it builds file-level import graphs for TS/JS, Python, and Go, plus lightweight TS/JS symbols and regex-level call edges.
-4. **Watch**: `chokidar` marks changed files dirty without rebuilding the full index on every filesystem event.
-5. **Refresh**: queries refresh dirty files; added or deleted files trigger a fast full scan with atomic cache replacement.
+## Benchmarks
 
-## Agent Usage
+The Skill-first implementation passed **102 automated tests** and verified equivalent CLI/MCP query results in six real-repository benchmark trials:
 
-In MCP mode, agents receive RepoMapper server instructions during initialization. Structural questions should prefer RepoMapper tools over ad hoc grep or repeated file reads. Content searches should use `repomapper_grep`.
+| Repository | Indexed files | Known direct dependents returned | CLI/MCP parity |
+| --- | ---: | ---: | --- |
+| [QuestPilot](https://github.com/Congmoow/QuestPilot) | 543 | 21 | 3/3 |
+| [UniMart](https://github.com/Congmoow/UniMart) | 235 | 1 | 3/3 |
 
-The optional `agents` command can generate an `AGENTS.md` guide. It is not a static project map; it records agent-facing navigation notes and working rules:
+See the [reproducible validation report](docs/skill-first-validation.md) for exact revisions, raw timings, methodology and limitations. These are transport-level measurements, not a claim of model-token savings or complete semantic accuracy.
 
-```bash
-repomapper agents . --force
-```
+## Scope and trust
 
-## CLI Reference
+RepoWeft provides navigation evidence, not an exhaustive semantic graph or proof of runtime behavior. Static import resolution and TS/JS symbol/call extraction are currently heuristic; unsupported languages, dynamic behavior, complex aliases, and ignored files may be missing. Go imports resolve to representative package files rather than individual call targets. Deleted paths may be unresolved in the current graph. Always read the relevant source, configuration, and tests before changing code.
 
-| Command           | Description                                                                                     |
-| ----------------- | ----------------------------------------------------------------------------------------------- |
-| `install`         | Write RepoMapper MCP configuration for Claude Code, Cursor, or Codex.                           |
-| `uninstall`       | Remove only the RepoMapper MCP configuration from supported clients.                            |
-| `serve [path]`    | Serve repository context tools over MCP stdio.                                                  |
-| `scan [path]`     | Scan a repository and print a concise summary, or machine-readable JSON with `--json`.          |
-| `doctor [path]`   | Check whether repository metadata is useful for agents, or emit JSON diagnostics with `--json`. |
-| `affected [path]` | Print files and tests affected by changed files.                                                |
-| `agents [path]`   | Generate an AI coding agent guide in `AGENTS.md`.                                               |
-| `init`            | Create `repomapper.config.json` in the current directory.                                       |
+The analyzer runs locally without calling an LLM or uploading source. An agent that consumes its output is governed by that agent's own data handling policies.
 
-Common options:
-
-| Option                    | Description                                                                             |
-| ------------------------- | --------------------------------------------------------------------------------------- |
-| `--mcp`                   | Enable stdio MCP mode for `serve`.                                                      |
-| `--target <targets>`      | Target clients: `auto`, `claude`, `cursor`, `codex`, or a comma-separated list.         |
-| `--print-config <target>` | Print an MCP config snippet without writing files.                                      |
-| `--yes`                   | Confirm MCP config writes or removals.                                                  |
-| `--files <files>`         | Explicit changed-file list for `affected`; omit it to read `git diff --name-only HEAD`. |
-| `--depth <number>`        | Reverse-dependency traversal depth for `affected`; defaults to `2`.                     |
-| `--json`                  | Emit JSON for `scan`, `doctor`, or `affected`.                                          |
-| `--force`                 | Let `agents` overwrite an existing `AGENTS.md`.                                         |
-
-## Local Development
+## Development
 
 ```bash
-pnpm install
-pnpm build
+pnpm install --frozen-lockfile
 pnpm dev -- --help
 pnpm check
 ```
 
-## Local-First Design
+The project is written in TypeScript and uses Commander, Zod, tsup, Vitest, ESLint and Changesets. Parser improvements and controlled end-to-end agent evaluation are future work; see the [validation report](docs/skill-first-validation.md#scope-and-next-parser-milestone).
 
-- No external API calls.
-- No AI API key required.
-- No source upload.
-- Only local filesystem scanning.
-- Skips cache and vendor directories such as `node_modules/`, `dist/`, `build/`, `.git/`, and `coverage/` by default.
-
-## Scope
-
-RepoMapper is:
-
-- a local stdio MCP server for on-demand repository structure queries
-- a file-level import graph and impact-analysis helper
-- a fast navigation layer for AI coding agents
-- a local diagnostic CLI with `scan`, `doctor`, and `affected`
-
-RepoMapper is not:
-
-- a static project documentation generator
-- a complete semantic code graph
-- a language server
-- a vector database
-- an AI code review tool
-- a persistent code index or database
-
-## Tech Stack
-
-- TypeScript 5.x
-- Node.js 22+
-- Commander
-- fast-glob + ignore + fs-extra
-- Zod + jsonc-parser + yaml + smol-toml
-- picocolors + ora + cli-table3 + debug
-- tsup
-- Vitest
-- ESLint 9 Flat Config + Prettier
-- Changesets
+The original npm package name `repo-mapper-cli`, executable `repomapper`, and MCP identifiers remain compatible with the new RepoWeft name.
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](LICENSE) · Built by [Congmoow](https://github.com/Congmoow).

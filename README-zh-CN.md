@@ -1,200 +1,217 @@
+<div align="center">
+
 # RepoWeft
 
-[English](./README.md) | [中文](./README-zh-CN.md)
+**先理解代码库，再动手修改。**
 
-**本地 MCP server，为 AI Coding Agent 提供按需、始终新鲜的代码库结构查询。**
+面向 AI 编程智能体的 Skill-first、本地优先代码智能工具。
 
-RepoMapper 在本地运行，索引代码库结构，并通过 MCP 暴露给 Claude Code、Cursor、Codex 等客户端。Agent 可以按需查询项目概览、依赖 fan-in/fan-out、影响分析、目录切片、符号和核心模块，而不是反复消耗上下文做 grep、glob 和逐文件读取。
+[![CI](https://github.com/Congmoow/RepoWeft/actions/workflows/ci.yml/badge.svg)](https://github.com/Congmoow/RepoWeft/actions/workflows/ci.yml)
+![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
-100% 本地运行，无需 API Key，不上传源码。
+[English](README.md) · 简体中文
 
-![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6?logo=typescript&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22-339933?logo=node.js&logoColor=white)
-![pnpm](https://img.shields.io/badge/pnpm-10.x-f69220?logo=pnpm&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-3.x-6e9f18?logo=vitest&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-blue)
+[快速开始](#快速开始) · [命令参考](#命令参考) · [架构设计](#架构设计) · [真实仓库验证](#真实仓库验证)
 
-![RepoMapper CLI 使用说明](./images/instruction.png)
+</div>
 
-## Skill 优先快速开始（v0.2 开发版）
+RepoWeft 为 AI 编程智能体提供可复用的代码库结构地图，包括项目入口、符号、导入关系、反向依赖以及潜在变更影响。Agent 不必每次都从头广泛搜索文件，而是可以按需获取相关结构信息，再阅读必要的源码完成验证与修改。
 
-RepoWeft 是新项目名，原 npm 包名与 `repomapper` 命令保留兼容，新增 `repoweft` 入口。新版正式发布前可使用 `pnpm build` 从源码构建。
+**Agent Skill** 负责引导查询决策，**CLI** 提供可控规模的机器可读结果，**持久化本地索引** 负责复用已有分析。MCP 作为可选集成保留，而不再是使用前提。
 
-```bash
-node dist/cli.js skill install --target codex -C /path/to/repo
-node dist/cli.js overview -C /path/to/repo --json
-node dist/cli.js impact -C /path/to/repo --path src/main.ts --depth 2 --limit 40
-```
+## 为什么选择 RepoWeft？
 
-安装新版后，在目标仓库根目录执行 `repoweft skill install --target codex`，亦支持 `claude`、`cursor`、`agents`。仅复制 [Skill](skills/repo-weft/SKILL.md) 到项目目录，不修改 AGENTS.md、全局配置、Git hooks 或现有 MCP。支持 `--dry-run` 与安全卸载；用户修改过的 Skill 不会被覆盖。
-
-CLI 新增 `index`、`overview`、`tree`、`search`、`grep`、`inspect`、`imports`、`dependents`、`hubs`、`impact`、`path`、`status`、`batch`，详见[命令契约](skills/repo-weft/references/commands.md)。本地索引按内容哈希、格式与提取器版本校验，跨进程增量复用，损坏时安全回退。可用 `REPOWEFT_NO_CACHE=1` 禁用缓存，或用 `REPOWEFT_CACHE_DIR` 指定缓存位置。原 MCP 仍可选用。
-
-[验证报告与可复现基准测试](docs/skill-first-validation.md)记录了 CLI/MCP 的实测一致性、延迟和当前能力边界。
-
-## 为什么需要 RepoMapper？
-
-AI 编程助手在执行修改任务前，经常会先重新发现同一批结构信息：脚本命令、入口文件、重要文件、目录形状、imports 和可能的影响面。这些探索会消耗 token 和时间，并且在任务切换后容易重复发生。
-
-RepoMapper 通过 MCP 把代码库结构变成可查询索引。Agent 可以只请求当前需要的切片：项目概览、受限目录树、文件/符号搜索、正向依赖、反向依赖、依赖核心模块，或某些文件变更后的影响传播。
-
-MCP server 使用 `chokidar` 监听工作区，文件变化后答案会保持新鲜。“谁依赖这个文件？”、“改这里会影响什么？”这类反向追踪能力，可以让 agent 不必手动扫描整个项目就拿到 fan-in 和影响范围。
+| 能力 | 为 Agent 提供什么 |
+| --- | --- |
+| 项目理解 | 技术栈、入口、脚本、关键文件与限制深度的目录树。 |
+| 精准导航 | 查找文件与符号，定位源码，并进行限定范围的字面量或正则搜索。 |
+| 依赖分析 | 查询直接导入、反向依赖、核心模块以及最短导入路径。 |
+| 影响分析 | 修改前分析指定文件或 Git 工作区变更的潜在波及范围。 |
+| 上下文复用 | 跨 CLI 进程复用经过内容校验的本地索引，支持批量查询。 |
+| 本地优先 | 不需要 AI API Key、源码上传、外部分析服务或向量数据库。 |
 
 ## 快速开始
 
-为已支持的 Agent 安装 MCP 配置，然后重启该 Agent：
+**环境要求：** Node.js 22+、pnpm 10。
+
+Skill-first 版本已合入 `main`。新版 npm 包发布前，从源码构建：
 
 ```bash
-repomapper install --target auto --yes
+git clone https://github.com/Congmoow/RepoWeft.git
+cd RepoWeft
+pnpm install --frozen-lockfile
+pnpm build
+npm install -g .
+repoweft --help
 ```
 
-也可以显式配置所有支持的客户端：
+也可以使用 `node /absolute/path/to/RepoWeft/dist/cli.js` 直接运行构建产物，无需全局安装。若要在 Agent 中使用 Skill，请确保 `repoweft`（或支持新版命令的 `repomapper`）在 Agent 的 PATH 中。
+
+### 1. 为项目安装 Agent Skill
+
+在**目标项目根目录**运行，而非 RepoWeft 源码目录：
 
 ```bash
-repomapper install --target claude,cursor,codex --yes
+repoweft skill install --target codex --dry-run
+repoweft skill install --target codex
 ```
 
-本地开发时，使用 `pnpm dev --` 代替 `repomapper`：
+| Agent | 安装目标 | 项目内安装位置 |
+| --- | --- | --- |
+| Codex | `codex` | `.agents/skills/repo-weft/` |
+| Claude Code | `claude` | `.claude/skills/repo-weft/` |
+| Cursor | `cursor` | `.cursor/skills/repo-weft/` |
+| 其他兼容 Agent | `agents` | `.agents/skills/repo-weft/` |
+
+必要时在 Agent 客户端重新打开项目。安装仅复制内置的 [SKILL.md](skills/repo-weft/SKILL.md) 和命令参考，不会修改 `AGENTS.md`、全局设置、Git hooks 或已有 MCP 配置。已有非托管 Skill、用户修改过的 Skill 文件均不会被覆盖。
+
+卸载未修改的托管 Skill：
 
 ```bash
-pnpm dev -- install --target cursor --yes
-pnpm dev -- serve . --mcp
+repoweft skill uninstall --target codex
 ```
 
-如果要撤销配置，只移除 RepoMapper 这一项，其它 MCP server 会保留：
+### 2. 探索代码库
 
 ```bash
-repomapper uninstall --target auto --yes
+repoweft overview --limit 20
+repoweft tree src --depth 2 --limit 50
+repoweft search Auth --kind symbol --limit 15
+repoweft inspect src/auth.ts --limit 20
 ```
 
-## MCP Server
+也可以直接向 Agent 提出任务，例如：
 
-`repomapper serve --mcp` 通过 stdio MCP 协议暴露仓库上下文查询工具。Server 会快速启动，在后台预热内存索引；如果预热尚未完成，第一次 tool 调用仍会 lazy 初始化。
+> 在修改认证模块之前，找到认证逻辑的实现，分析它的直接依赖者，并指出我应该检查或测试的文件。
+
+Skill 会引导 Agent 选择相关查询，并在修改前验证源码证据。对于单次简单字符串搜索，普通 `rg` 或精准文件读取可能更加合适。
+
+### 3. 修改前评估影响范围
 
 ```bash
-repomapper serve . --mcp
+repoweft imports src/auth.ts
+repoweft dependents src/auth.ts --limit 20
+repoweft path src/main.ts src/auth.ts
+repoweft impact --path src/auth.ts --depth 2 --limit 40
+repoweft impact --changed --depth 2 --limit 40
 ```
 
-可用 tools：
+文件路径相对于目标仓库；以上文件名为示例，请替换为项目中的真实路径。可通过 `-C /path/to/repo` 查询其他仓库，不必切换当前目录。
 
-- `repomapper_context`：项目概览，包括项目名、技术栈、features、入口文件、重要文件和 scripts。
-- `repomapper_tree`：按路径和深度返回目录树。
-- `repomapper_search`：按关键词或类 glob 模式搜索文件、目录或符号。
-- `repomapper_grep`：按字面量或正则搜索文件内容，可用 glob 和 limit 限定范围。
-- `repomapper_file_info`：返回单文件 exports、内部 symbols、imports、imported-by，以及带调用点行号的 TS/JS 导出函数 `callsByExport`。
-- `repomapper_imports`：返回某文件 import 了哪些文件，也就是 fan-out；支持 `limit` 和 `offset`。
-- `repomapper_dependents`：返回哪些文件 import 了某文件，也就是 fan-in；支持 `limit` 和 `offset`。
-- `repomapper_hubs`：返回被最多文件依赖的核心模块。
-- `repomapper_impact`：返回变更文件的直接和传递反向依赖影响范围，包含总量与截断信息，支持 `minDepth` 和 `limit`。
-- `repomapper_path_between`：返回从变更文件到目标文件的最短依赖传播链。
-- `repomapper_refresh`：显式刷新 watcher 待处理变更，并返回刷新后的状态。
-- `repomapper_status`：返回索引状态、统计数据、新鲜度标记、pending watcher 变更和可程序化判断的 `nextAction`。
+## 命令参考
 
-也可以手动添加 MCP JSON 配置：
+结构查询默认向 stdout 输出紧凑 JSON，可限制结果规模。支持的列表会返回总量和截断信息，方便 Agent 缩小查询范围或分页。
+
+| 命令 | 用途 |
+| --- | --- |
+| `index` / `status` | 构建、校验或查看本地索引状态。 |
+| `overview` / `tree` | 了解项目元信息和有界目录结构。 |
+| `search <pattern>` | 按关键词或 glob 查找文件、目录和符号。 |
+| `grep <pattern>` | 支持字面量、正则和 glob 范围的内容搜索。 |
+| `inspect <path>` | 查看文件符号、导入、反向依赖及可用调用证据。 |
+| `imports <path>` | 查询文件的直接正向依赖（fan-out）。 |
+| `dependents <path>` | 查询文件的直接反向依赖（fan-in）。 |
+| `hubs` | 按被依赖程度识别核心文件。 |
+| `path <from> <to>` | 沿导入方向追踪最短依赖路径。 |
+| `impact --path <path>` | 分析传递性反向依赖影响，可重复 `--path` 或使用 `--changed`。 |
+| `batch --input <file>` | 使用同一份索引执行最多 20 个经过校验的查询。 |
+
+具体参数、分页、返回结构与限制参见[命令契约](skills/repo-weft/references/commands.md)。原有诊断命令（`scan`、`doctor`、`affected`、`agents`、`init`）仍然保留，可通过 `repoweft --help` 查看。
+
+### 批量执行相关查询
+
+将以下内容保存为 `queries.json`：
+
+```json
+[
+  {"op":"overview","limit":20},
+  {"op":"search","pattern":"Auth","kind":"symbol","limit":15},
+  {"op":"impact","paths":["src/auth.ts"],"depth":2,"limit":30}
+]
+```
+
+```bash
+repoweft batch --input queries.json
+```
+
+批量模式可以减少重复启动进程的开销，同时使相关操作使用同一份索引快照。
+
+## 架构设计
+
+```mermaid
+flowchart LR
+    A[AI 编程智能体] --> S[Agent Skill]
+    S --> C[CLI / JSON]
+    A -. 可选 .-> M[MCP Server]
+    C --> Q[共享查询层]
+    M --> Q
+    Q --> I[结构索引]
+    I --> R[本地代码库]
+    I <--> P[持久化缓存]
+```
+
+- **Skill：** 意图识别、查询选择、输出控制、新鲜度检查与源码验证。
+- **查询层：** CLI 和 MCP 共享相同的结构查询逻辑。
+- **索引层：** TypeScript/JavaScript、Python、Go 的静态导入关系，以及轻量级 TS/JS 符号与调用关系。
+- **缓存层：** 内容哈希、格式与提取器版本校验，增量复用和安全重建。CLI 缓存默认位于仓库外，可选 MCP Server 则维护监听工作区的内存索引。
+
+通过 `repoweft status` 查看缓存状态。设置 `REPOWEFT_NO_CACHE=1` 可禁用持久化，设置 `REPOWEFT_CACHE_DIR` 可指定缓存目录。
+
+## 可选 MCP 集成
+
+按需使用时推荐 Skill + CLI；如果已有 MCP 工作流，或需要长期运行、监听文件变化的索引，仍可使用原有 stdio Server 和工具名称：
+
+```bash
+repoweft serve . --mcp
+```
+
+对于采用 MCP JSON 配置的客户端，显式指定目标仓库：
 
 ```json
 {
   "mcpServers": {
     "repomapper": {
       "type": "stdio",
-      "command": "repomapper",
-      "args": ["serve", "--mcp"]
+      "command": "repoweft",
+      "args": ["serve", "/absolute/path/to/repo", "--mcp"]
     }
   }
 }
 ```
 
-## 工作流程
+现有 `repomapper_*` 工具及安装命令保持兼容。使用 `repoweft install --print-config codex` 预览客户端配置；`repoweft install --target codex --yes` 安装 MCP 配置，`repoweft uninstall --target codex --yes` 移除该项。
 
-1. **Lazy scan**：启动时先创建 MCP server，随后在首次查询或后台预热时构建内存索引。
-2. **Detect**：识别项目名、技术栈、features、入口文件、脚本命令和高信号文件。
-3. **Index**：为 TS/JS、Python、Go 构建文件级 import graph，并为 TS/JS 建立 regex 级调用边和轻量符号索引。
-4. **Watch**：使用 `chokidar` watcher 标记脏文件，不在每个文件事件上立即重建。
-5. **Refresh**：查询前增量刷新脏文件；新增/删除文件时执行快速全量 scan。
+## 真实仓库验证
 
-## Agent 使用建议
+Skill-first 版本通过了 **102 项自动化测试**，并在两个真实仓库的 6 轮基准测试中验证 CLI 与 MCP 查询结果完全一致：
 
-在 MCP 模式下，Agent 会在 MCP initialize 阶段收到 RepoMapper server instructions。结构性问题应该优先使用 MCP tools，而不是逐个 read 文件；代码内容搜索应使用 `repomapper_grep`。
+| 仓库 | 索引文件数 | 已验证的直接依赖者数 | CLI/MCP 一致性 |
+| --- | ---: | ---: | --- |
+| [QuestPilot](https://github.com/Congmoow/QuestPilot) | 543 | 21 | 3/3 |
+| [UniMart](https://github.com/Congmoow/UniMart) | 235 | 1 | 3/3 |
 
-可选的 `agents` 命令会生成 `AGENTS.md` 操作指南。它不是静态项目地图，只记录面向 agent 的仓库导航和工作规则。
+具体仓库版本、原始耗时、实验方法及限制见[可复现验证报告](docs/skill-first-validation.md)。这些是接口层的实测结果，并非模型 Token 节省率或完整语义准确率的证明。
 
-```bash
-repomapper agents . --force
-```
+## 能力边界与隐私
 
-## 命令参考
+RepoWeft 提供导航证据，而不是完整语义图或运行时行为证明。当前静态导入解析和 TS/JS 符号、调用提取仍采用启发式方法，可能遗漏不支持的语言、动态行为、复杂别名及被忽略文件。Go 导入解析到包的代表文件，不等于单个函数的调用关系；被删除的文件也可能无法在当前索引中找到。修改前始终核验相关源码、配置与测试。
 
-| 命令              | 说明                                          |
-| ----------------- | --------------------------------------------- |
-| `install`         | 写入 Claude Code、Cursor 或 Codex 的 MCP 配置 |
-| `uninstall`       | 从支持的客户端中仅移除 RepoMapper MCP 配置    |
-| `serve [path]`    | 通过 MCP stdio 提供仓库上下文工具             |
-| `scan [path]`     | 扫描仓库并输出概要信息                        |
-| `doctor [path]`   | 检查仓库元信息是否适合 Agent 使用             |
-| `affected [path]` | 根据变更文件输出受影响文件和测试候选          |
-| `agents [path]`   | 生成面向 AI Coding Agent 的 `AGENTS.md`       |
-| `init`            | 在当前目录创建 `repomapper.config.json`       |
-
-### 选项
-
-| 选项                      | 说明                                                     |
-| ------------------------- | -------------------------------------------------------- |
-| `--mcp`                   | 启用 MCP stdio 模式，供 `serve` 使用                     |
-| `--target <targets>`      | 目标：`auto`、`claude`、`cursor`、`codex` 或逗号分隔列表 |
-| `--print-config <target>` | 只输出指定目标的 MCP 配置片段，不写入文件                |
-| `--yes`                   | 确认写入或移除 MCP 配置文件                              |
-| `--files <files>`         | 显式变更文件列表；不传时读取 `git diff --name-only HEAD` |
-| `--depth <number>`        | `affected` 的反向依赖传播深度，默认 `2`                  |
-| `--json`                  | 为 `scan`、`doctor` 或 `affected` 输出 JSON              |
-| `--force`                 | `agents` 覆盖已有 `AGENTS.md`                            |
+分析器在本地运行，不调用 LLM 或上传源码。Agent 读取分析结果后的数据处理方式，取决于对应客户端的隐私策略。
 
 ## 本地开发
 
 ```bash
-pnpm install
-pnpm build
+pnpm install --frozen-lockfile
 pnpm dev -- --help
+pnpm check
 ```
 
-## 本地优先
+项目使用 TypeScript、Commander、Zod、tsup、Vitest、ESLint 和 Changesets。后续将继续推进 AST 解析能力和受控的端到端 Agent 评估，详见[验证报告](docs/skill-first-validation.md#scope-and-next-parser-milestone)。
 
-- 不调用外部 API
-- 不需要 AI API
-- 不上传源代码
-- 仅进行本地文件系统扫描
-- 默认跳过 `node_modules/`、`dist/`、`build/`、`.git/`、`coverage/` 等缓存目录
-
-## 定位边界
-
-**RepoMapper 是：**
-
-- 用于按需查询代码库结构的本地 stdio MCP server
-- 文件级 import graph 与影响分析辅助工具
-- 面向 AI Coding Agent 的快速导航层
-- 提供 `scan`、`doctor`、`affected` 等诊断能力的本地工具
-
-**RepoMapper 不是：**
-
-- 静态项目文档生成器
-- 完整语义代码图谱
-- 语言服务器
-- 向量数据库
-- AI 代码审查工具
-- 持久化代码索引或数据库
-
-## 技术栈
-
-- TypeScript 5.x
-- Node.js 22+
-- Commander
-- fast-glob + ignore + fs-extra
-- Zod + jsonc-parser + yaml + smol-toml
-- picocolors + ora + cli-table3 + debug
-- tsup
-- Vitest
-- ESLint 9 Flat Config + Prettier
-- Changesets
+原 npm 包名 `repo-mapper-cli`、可执行命令 `repomapper` 与原 MCP 标识均保持兼容，项目统一采用 RepoWeft 品牌。
 
 ## 许可证
 
-[MIT](./LICENSE)
+[MIT](LICENSE) · 由 [Congmoow](https://github.com/Congmoow) 开发。
