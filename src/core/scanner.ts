@@ -1,4 +1,6 @@
 import fg from 'fast-glob';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import ignore from 'ignore';
 
 import type { RepoMapperConfig, ScanResult } from '../types/index.js';
@@ -24,23 +26,51 @@ const KEY_FILE_PATTERNS = [
   'tsconfig.json',
 ];
 
-export async function scanRepository(rootPath: string, config: RepoMapperConfig): Promise<ScanResult> {
+export async function scanRepository(
+  rootPath: string,
+  config: RepoMapperConfig,
+): Promise<ScanResult> {
   const resolvedRoot = resolveRootPath(rootPath);
   const matcher = ignore().add(buildIgnoreRules(config));
+  try {
+    matcher.add(await fs.readFile(path.join(resolvedRoot, '.gitignore'), 'utf8'));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+  // Never scan credential-like local files or the internal index. Examples are safe.
+  matcher.add([
+    '.git',
+    '.repoweft',
+    '.env',
+    '.env.*',
+    '!.env.example',
+    '!.env.sample',
+    '.ssh',
+    '.aws',
+    '*.pem',
+    '*.key',
+  ]);
   const entries = await fg('**/*', {
     cwd: resolvedRoot,
+    objectMode: true,
     dot: true,
+    ignore: ['**/node_modules/**', '**/.git/**', '**/.repoweft/**'],
     onlyFiles: false,
     markDirectories: true,
     followSymbolicLinks: false,
     unique: true,
   });
 
+  const safeEntries = entries
+    .filter((entry) => !entry.dirent.isSymbolicLink())
+    .map((entry) => entry.path);
   const directoryEntries = new Set(
-    entries.filter((entry) => entry.endsWith('/')).map((entry) => toPosixPath(entry).replace(/\/$/, '')),
+    safeEntries
+      .filter((entry) => entry.endsWith('/'))
+      .map((entry) => toPosixPath(entry).replace(/\/$/, '')),
   );
 
-  const filteredEntries = entries
+  const filteredEntries = safeEntries
     .map((entry) => toPosixPath(entry).replace(/\/$/, ''))
     .filter((entry) => entry.length > 0)
     .filter((entry) => !matcher.ignores(entry));
@@ -71,7 +101,13 @@ function buildIgnoreRules(config: RepoMapperConfig): string[] {
   }
 
   if (!config.includeDocker) {
-    rules.push('Dockerfile', 'docker-compose.yml', 'docker-compose.yaml', 'compose.yml', 'compose.yaml');
+    rules.push(
+      'Dockerfile',
+      'docker-compose.yml',
+      'docker-compose.yaml',
+      'compose.yml',
+      'compose.yaml',
+    );
   }
 
   return rules;

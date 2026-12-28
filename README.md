@@ -1,4 +1,4 @@
-# RepoMapper CLI
+# RepoWeft
 
 [English](./README.md) | [Chinese](./README-zh-CN.md)
 
@@ -15,6 +15,22 @@ RepoMapper runs entirely on your machine. It does not require an AI API key and 
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 ![RepoMapper CLI 使用说明](./images/instruction.png)
+
+## Skill-first quick start (v0.2 development)
+
+RepoWeft is the new project name; the npm package and `repomapper` binary remain compatible. The additional `repoweft` binary exposes the same commands. Build from source with `pnpm build` until the new version is published.
+
+```bash
+node dist/cli.js skill install --target codex -C /path/to/repo
+node dist/cli.js overview -C /path/to/repo --json
+node dist/cli.js impact -C /path/to/repo --path src/main.ts --depth 2 --limit 40
+```
+
+After the updated package is installed, use `repoweft skill install --target codex` (or `claude`, `cursor`, `agents`) in the project root. This copies the [Agent Skill](skills/repo-weft/SKILL.md) locally without changing AGENTS.md, global settings, hooks or existing MCP configuration. `--dry-run` previews the destination. `repoweft skill uninstall --target codex` removes only the unchanged managed skill. No automatic download is performed by the Skill.
+
+The new CLI offers `index`, `overview`, `tree`, `search`, `grep`, `inspect`, `imports`, `dependents`, `hubs`, `impact`, `path`, `status` and `batch`. See [query contracts](skills/repo-weft/references/commands.md). The default local cache validates file content hashes, schema and extractor version across processes; it skips reparsing unchanged sources and falls back safely if corrupt or unavailable. Set `REPOWEFT_NO_CACHE=1` to disable or `REPOWEFT_CACHE_DIR` to redirect. The optional legacy MCP mode remains available.
+
+See the [validation report and reproducible benchmark](docs/skill-first-validation.md) for measured CLI/MCP parity, latency, and known limitations.
 
 ## Why RepoMapper
 

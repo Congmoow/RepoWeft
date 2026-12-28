@@ -109,7 +109,7 @@ describe('buildImportGraph', () => {
     ).toHaveLength(1);
   });
 
-  test('重复解析 Go 单文件 import edges 时复用 go.mod module path', async () => {
+  test('独立 Go 单文件解析重新读取 go.mod，避免模块更名后使用旧缓存', async () => {
     const scan: ScanResult = {
       rootPath: 'tests/fixtures/go-project',
       files: ['go.mod', 'main.go', 'pkg/auth/auth.go', 'pkg/utils/extra.go', 'pkg/utils/utils.go'],
@@ -124,7 +124,22 @@ describe('buildImportGraph', () => {
       vi
         .mocked(readTextFile)
         .mock.calls.filter((call) => call[0].replaceAll('\\', '/').endsWith('/go.mod')),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
+  });
+
+  test('resolves nested Go modules and sibling module imports from monorepo root', async () => {
+    const root = 'tests/fixtures/go-monorepo';
+    const scan = await scanRepository(root, await loadConfig(root));
+    const graph = await buildImportGraph(root, scan);
+    expect(graph.dependsOn.get('api/main.go')).toEqual(['api/internal/service/service.go']);
+    expect(graph.dependsOn.get('api/internal/service/service.go')).toEqual(['pkg/pkg.go']);
+    expect(await extractGoImportEdgesForFile(root, 'api/main.go', scan)).toEqual([
+      {
+        from: 'api/main.go',
+        to: 'api/internal/service/service.go',
+        specifiers: ['example.com/mono/api/internal/service'],
+      },
+    ]);
   });
 
   test('Python-only 项目报告包含 import graph summary', async () => {

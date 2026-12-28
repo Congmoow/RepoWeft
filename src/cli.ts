@@ -1,4 +1,7 @@
 import { Command } from 'commander';
+import packageJson from '../package.json' with { type: 'json' };
+import { registerQueryCommands } from './cli/queries.js';
+import { registerSkillCommands } from './cli/skill.js';
 
 import { runAffected } from './commands/affected.js';
 import { runAgents } from './commands/agents.js';
@@ -14,9 +17,9 @@ import { error } from './utils/logger.js';
 const program = new Command();
 
 program
-  .name('repomapper')
-  .description('为 AI Coding Agent 提供本地、实时的代码库结构查询工具。')
-  .version('0.1.0');
+  .name('repoweft')
+  .description('RepoWeft: local code intelligence for AI coding agents (Skill, CLI, optional MCP).')
+  .version(packageJson.version);
 
 program
   .command('init')
@@ -96,7 +99,15 @@ program
     runWithErrorBoundary(() => runAgents(rootPath, options)),
   );
 
-await program.parseAsync(process.argv);
+registerQueryCommands(program);
+registerSkillCommands(program);
+
+try {
+  await program.parseAsync(process.argv);
+} catch (caughtError) {
+  error(`错误：${getErrorMessage(caughtError)}`);
+  process.exitCode = 1;
+}
 
 async function runWithErrorBoundary(task: () => Promise<void>): Promise<void> {
   try {

@@ -4,23 +4,15 @@ import type { ScanResult } from '../../types/index.js';
 import { readTextFile } from '../../utils/fs.js';
 import type { ImportEdge } from '../import-graph.js';
 
-const goModulePathCache = new Map<string, string | undefined>();
-
 export function clearGoModulePathCacheForTesting(): void {
-  goModulePathCache.clear();
+  // Retained for source compatibility; module paths are read from the current file.
 }
 
 export async function parseGoImports(rootPath: string, scan: ScanResult): Promise<ImportEdge[]> {
-  const modulePath = await readGoModulePath(rootPath);
-  if (modulePath === undefined) {
-    return [];
-  }
-
+  const targets = await buildGoPackageTargets(rootPath, scan);
+  if (targets.size === 0) return [];
   const goFiles = scan.files.filter((file) => file.endsWith('.go'));
-  const fileEdges = await Promise.all(
-    goFiles.map((file) => extractGoImportEdgesForFile(rootPath, file, scan, modulePath)),
-  );
-
+  const fileEdges = await Promise.all(goFiles.map((file) => readGoEdges(rootPath, file, targets)));
   return fileEdges.flat();
 }
 
@@ -30,38 +22,51 @@ export async function extractGoImportEdgesForFile(
   scan: ScanResult,
   modulePathOverride?: string,
 ): Promise<ImportEdge[]> {
-  if (!file.endsWith('.go')) {
-    return [];
-  }
-
-  const modulePath = modulePathOverride ?? (await readGoModulePath(rootPath));
-  if (modulePath === undefined) {
-    return [];
-  }
-
-  const content = await readTextFile(path.join(rootPath, file));
-  if (content === undefined) {
-    return [];
-  }
-
-  return extractGoImportEdges(content, file, modulePath, buildGoPackageRepresentatives(scan.files));
+  if (!file.endsWith('.go')) return [];
+  const targets = await buildGoPackageTargets(rootPath, scan, modulePathOverride);
+  return readGoEdges(rootPath, file, targets);
 }
 
-async function readGoModulePath(rootPath: string): Promise<string | undefined> {
-  const resolvedRoot = path.resolve(rootPath);
-  if (goModulePathCache.has(resolvedRoot)) {
-    return goModulePathCache.get(resolvedRoot);
-  }
+async function readGoEdges(
+  rootPath: string,
+  file: string,
+  targets: Map<string, string>,
+): Promise<ImportEdge[]> {
+  const content = await readTextFile(path.join(rootPath, file));
+  return content === undefined ? [] : extractGoImportEdges(content, file, targets);
+}
 
-  const content = await readTextFile(path.join(rootPath, 'go.mod'));
-  if (content === undefined) {
-    goModulePathCache.set(resolvedRoot, undefined);
-    return undefined;
+// Associate each package with its nearest module, including nested sibling modules.
+// Ambiguous duplicate module/package paths are intentionally left unresolved.
+async function buildGoPackageTargets(
+  rootPath: string,
+  scan: ScanResult,
+  rootOverride?: string,
+): Promise<Map<string, string>> {
+  const modules = new Map<string, string>();
+  const moduleFiles = scan.files.filter((file) => path.posix.basename(file) === 'go.mod');
+  await Promise.all(
+    moduleFiles.map(async (file) => {
+      const content = await readTextFile(path.join(rootPath, file));
+      const name = content?.match(/^module\s+(\S+)/m)?.[1];
+      if (name) modules.set(path.posix.dirname(file), name.replace(/^"|"$/g, ''));
+    }),
+  );
+  if (rootOverride !== undefined) modules.set('.', rootOverride);
+  const targets = new Map<string, string>();
+  const ambiguous = new Set<string>();
+  for (const [dir, file] of buildGoPackageRepresentatives(scan.files)) {
+    let ancestor = dir;
+    while (ancestor !== '.' && !modules.has(ancestor)) ancestor = path.posix.dirname(ancestor);
+    const name = modules.get(ancestor);
+    if (name === undefined) continue;
+    const relative = path.posix.relative(ancestor, dir);
+    const importPath = relative ? name + '/' + relative : name;
+    if (targets.has(importPath)) ambiguous.add(importPath);
+    targets.set(importPath, file);
   }
-
-  const modulePath = content.match(/^module\s+(\S+)/m)?.[1];
-  goModulePathCache.set(resolvedRoot, modulePath);
-  return modulePath;
+  for (const name of ambiguous) targets.delete(name);
+  return targets;
 }
 
 function buildGoPackageRepresentatives(files: string[]): Map<string, string> {
@@ -97,20 +102,14 @@ function chooseGoPackageRepresentative(dir: string, files: string[]): string {
 function extractGoImportEdges(
   content: string,
   fromFile: string,
-  modulePath: string,
-  packageRepresentatives: Map<string, string>,
+  packageTargets: Map<string, string>,
 ): ImportEdge[] {
   const imports = extractGoImportSpecifiers(content);
   const edges: ImportEdge[] = [];
   const seen = new Set<string>();
 
   for (const importPath of imports) {
-    if (!importPath.startsWith(`${modulePath}/`)) {
-      continue;
-    }
-
-    const packagePath = importPath.slice(modulePath.length + 1);
-    const target = packageRepresentatives.get(packagePath);
+    const target = packageTargets.get(importPath);
     if (target === undefined || target === fromFile || seen.has(target)) {
       continue;
     }

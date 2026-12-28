@@ -3,7 +3,7 @@ import path from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 
-import { ProjectCache } from './cache.js';
+import { ProjectCache } from '../index/project-cache.js';
 import { REPOMAPPER_MCP_INSTRUCTIONS } from './instructions.js';
 import { registerRepoMapperTools } from './tools.js';
 import { debugLog } from '../utils/logger.js';

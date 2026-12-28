@@ -1,11 +1,11 @@
-# Agent Instructions for RepoMapper CLI
+# Agent Instructions for RepoWeft
 
-This file helps AI coding agents navigate the RepoMapper CLI codebase.
+This file helps AI coding agents navigate the RepoWeft codebase.
 
 ## First Steps
 
 1. Read `README.md` for project overview and CLI reference.
-2. Prefer RepoMapper MCP tools for structural questions when the server is available.
+2. Prefer RepoWeft CLI queries for structural questions; the old MCP tools are optional. Check skills/repo-weft/SKILL.md for usage.
 
 ## Codebase Navigation
 
@@ -13,7 +13,7 @@ This file helps AI coding agents navigate the RepoMapper CLI codebase.
 |---|---|
 | CLI entry point and command registration | `src/cli.ts` |
 | Command implementations | `src/commands/` |
-| MCP server, tools and handlers | `src/mcp/` |
+| MCP protocol adapter | `src/mcp/` |
 | Detection logic (tech stack, entry points, scripts) | `src/detectors/` and `src/core/detector.ts` |
 | Import graph, call graph, symbols and path resolution | `src/core/` |
 | Type definitions | `src/types/index.ts` |
@@ -32,8 +32,8 @@ This file helps AI coding agents navigate the RepoMapper CLI codebase.
 | Task | Start Here |
 |---|---|
 | Add a new CLI command | `src/cli.ts`, then create `src/commands/<name>.ts` |
-| Add or change an MCP tool | `src/mcp/tools.ts` and `src/mcp/handlers/` |
-| Change indexing/cache behavior | `src/mcp/cache.ts`, then update MCP cache tests |
+| Add or change a query | `src/query/`, `src/cli/queries.ts` and `src/mcp/tools.ts` |
+| Change indexing/cache behavior | `src/index/project-cache.ts`, then update MCP cache tests |
 | Add a new detector | `src/detectors/`, then register in `src/core/detector.ts` |
 | Modify scan behavior | `src/core/scanner.ts` |
 | Update config schema | `src/schema/config.ts` and `src/core/config.ts` |

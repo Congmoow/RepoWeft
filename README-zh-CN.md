@@ -1,4 +1,4 @@
-# RepoMapper CLI
+# RepoWeft
 
 [English](./README.md) | [中文](./README-zh-CN.md)
 
@@ -15,6 +15,22 @@ RepoMapper 在本地运行，索引代码库结构，并通过 MCP 暴露给 Cla
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 ![RepoMapper CLI 使用说明](./images/instruction.png)
+
+## Skill 优先快速开始（v0.2 开发版）
+
+RepoWeft 是新项目名，原 npm 包名与 `repomapper` 命令保留兼容，新增 `repoweft` 入口。新版正式发布前可使用 `pnpm build` 从源码构建。
+
+```bash
+node dist/cli.js skill install --target codex -C /path/to/repo
+node dist/cli.js overview -C /path/to/repo --json
+node dist/cli.js impact -C /path/to/repo --path src/main.ts --depth 2 --limit 40
+```
+
+安装新版后，在目标仓库根目录执行 `repoweft skill install --target codex`，亦支持 `claude`、`cursor`、`agents`。仅复制 [Skill](skills/repo-weft/SKILL.md) 到项目目录，不修改 AGENTS.md、全局配置、Git hooks 或现有 MCP。支持 `--dry-run` 与安全卸载；用户修改过的 Skill 不会被覆盖。
+
+CLI 新增 `index`、`overview`、`tree`、`search`、`grep`、`inspect`、`imports`、`dependents`、`hubs`、`impact`、`path`、`status`、`batch`，详见[命令契约](skills/repo-weft/references/commands.md)。本地索引按内容哈希、格式与提取器版本校验，跨进程增量复用，损坏时安全回退。可用 `REPOWEFT_NO_CACHE=1` 禁用缓存，或用 `REPOWEFT_CACHE_DIR` 指定缓存位置。原 MCP 仍可选用。
+
+[验证报告与可复现基准测试](docs/skill-first-validation.md)记录了 CLI/MCP 的实测一致性、延迟和当前能力边界。
 
 ## 为什么需要 RepoMapper？
 

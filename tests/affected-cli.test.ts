@@ -9,7 +9,7 @@ describe('affected CLI', () => {
   test('help 输出包含 affected 命令和常用选项', async () => {
     const { stdout } = await execFileAsync(
       process.execPath,
-      ['./node_modules/tsx/dist/cli.mjs', 'src/cli.ts', 'affected', '--help'],
+      ['--import', 'tsx', 'src/cli.ts', 'affected', '--help'],
       { cwd: process.cwd() },
     );
 
