@@ -20,7 +20,12 @@ export function resolveRepoPath(
   value: string,
   expectedKind: RepoPathKind = 'any',
 ): RepoPathResolution {
-  const input = normalizeRepoPath(value);
+  const literal = toPosixPath(value).replace(/^\.\//, '').replace(/\/$/, '');
+  // Preserve valid literal filenames before applying legacy whitespace normalization.
+  const input =
+    scan.files.includes(literal) || scan.directories.includes(literal)
+      ? literal
+      : normalizeRepoPath(value);
   const normalized = input.length === 0 ? '.' : input;
   const files = new Set(scan.files);
   const directories = new Set(scan.directories);

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { cacheDirectory, loadOrBuildIndex, type PersistentIndexInfo } from './persistent.js';
 
 import chokidar, { type FSWatcher } from 'chokidar';
 
@@ -51,10 +52,14 @@ export type CacheStatus = {
   nextAction: NextAction;
   /** Human-readable explanation, or null when nextAction is 'none'. */
   nextActionMessage: string | null;
+  persistence?: PersistentIndexInfo;
 };
 
 interface ProjectCacheOptions {
   watch?: boolean;
+  persistent?: boolean;
+  cacheDir?: string;
+  force?: boolean;
 }
 
 export class ProjectCache {
@@ -65,6 +70,7 @@ export class ProjectCache {
   private callGraph: CallGraph | null = null;
   private symbols: FileSymbols[] | null = null;
   private readonly contentIndex: ContentIndex;
+  private persistence?: PersistentIndexInfo;
   private dirtyFiles = new Map<string, DirtyEvent>();
   private lastFullScan = 0;
   private lastUpdated = 0;
@@ -226,8 +232,9 @@ export class ProjectCache {
       lastFullScan: this.lastFullScan === 0 ? null : new Date(this.lastFullScan).toISOString(),
       lastUpdated: this.lastUpdated === 0 ? null : new Date(this.lastUpdated).toISOString(),
       pendingChanges,
+      ...(this.persistence ? { persistence: this.persistence } : {}),
       watcherActive: this.watcher !== null,
-      fresh: !needsRefresh && !refreshInProgress,
+      fresh: !needsRefresh && !refreshInProgress && this.persistence?.state !== 'unstable',
       needsRefresh,
       refreshInProgress,
       nextAction: needsRefresh ? 'call_refresh' : 'none',
@@ -246,9 +253,23 @@ export class ProjectCache {
     const config = await loadConfig(this.rootPath);
     const scanResult = await scanRepository(this.rootPath, config);
     const detection = await detectRepository(this.rootPath, scanResult);
-    const importGraph = await buildImportGraph(this.rootPath, scanResult);
-    const symbols = await extractSymbols(this.rootPath, scanResult);
-    const callGraph = await buildCallGraph(this.rootPath, scanResult, importGraph, symbols);
+    const persisted =
+      this.options.persistent === true && this.options.watch === false
+        ? await loadOrBuildIndex(
+            this.rootPath,
+            config,
+            scanResult,
+            this.options.cacheDir ?? cacheDirectory(),
+            this.options.force,
+          )
+        : undefined;
+    const importGraph =
+      persisted?.importGraph ?? (await buildImportGraph(this.rootPath, scanResult));
+    const symbols = persisted?.symbols ?? (await extractSymbols(this.rootPath, scanResult));
+    const callGraph =
+      persisted?.callGraph ??
+      (await buildCallGraph(this.rootPath, scanResult, importGraph, symbols));
+    if (persisted) this.persistence = persisted.info;
     const scannedAt = Date.now();
 
     this.config = config;

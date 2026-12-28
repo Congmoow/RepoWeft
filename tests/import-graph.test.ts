@@ -109,7 +109,7 @@ describe('buildImportGraph', () => {
     ).toHaveLength(1);
   });
 
-  test('重复解析 Go 单文件 import edges 时复用 go.mod module path', async () => {
+  test('独立 Go 单文件解析重新读取 go.mod，避免模块更名后使用旧缓存', async () => {
     const scan: ScanResult = {
       rootPath: 'tests/fixtures/go-project',
       files: ['go.mod', 'main.go', 'pkg/auth/auth.go', 'pkg/utils/extra.go', 'pkg/utils/utils.go'],
@@ -124,7 +124,7 @@ describe('buildImportGraph', () => {
       vi
         .mocked(readTextFile)
         .mock.calls.filter((call) => call[0].replaceAll('\\', '/').endsWith('/go.mod')),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
   });
 
   test('Python-only 项目报告包含 import graph summary', async () => {

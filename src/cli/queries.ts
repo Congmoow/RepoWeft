@@ -256,7 +256,10 @@ async function fromCache(
   root: string,
   run: (cache: ProjectCache) => Promise<unknown>,
 ): Promise<void> {
-  const cache = new ProjectCache(path.resolve(root), { watch: false });
+  const cache = new ProjectCache(path.resolve(root), {
+    watch: false,
+    persistent: process.env.REPOWEFT_NO_CACHE !== '1',
+  });
   try {
     printResult(await run(cache));
   } finally {

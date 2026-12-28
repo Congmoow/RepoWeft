@@ -4,10 +4,8 @@ import type { ScanResult } from '../../types/index.js';
 import { readTextFile } from '../../utils/fs.js';
 import type { ImportEdge } from '../import-graph.js';
 
-const goModulePathCache = new Map<string, string | undefined>();
-
 export function clearGoModulePathCacheForTesting(): void {
-  goModulePathCache.clear();
+  // Retained for source compatibility; module paths are read from the current file.
 }
 
 export async function parseGoImports(rootPath: string, scan: ScanResult): Promise<ImportEdge[]> {
@@ -48,19 +46,12 @@ export async function extractGoImportEdgesForFile(
 }
 
 async function readGoModulePath(rootPath: string): Promise<string | undefined> {
-  const resolvedRoot = path.resolve(rootPath);
-  if (goModulePathCache.has(resolvedRoot)) {
-    return goModulePathCache.get(resolvedRoot);
-  }
-
   const content = await readTextFile(path.join(rootPath, 'go.mod'));
   if (content === undefined) {
-    goModulePathCache.set(resolvedRoot, undefined);
     return undefined;
   }
 
   const modulePath = content.match(/^module\s+(\S+)/m)?.[1];
-  goModulePathCache.set(resolvedRoot, modulePath);
   return modulePath;
 }
 
