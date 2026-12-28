@@ -9,7 +9,7 @@ describe('install CLI', () => {
   test('help 输出包含 install 命令和常用选项', async () => {
     const { stdout } = await execFileAsync(
       process.execPath,
-      ['./node_modules/tsx/dist/cli.mjs', 'src/cli.ts', 'install', '--help'],
+      ['--import', 'tsx', 'src/cli.ts', 'install', '--help'],
       { cwd: process.cwd() },
     );
 

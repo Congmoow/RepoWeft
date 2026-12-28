@@ -17,13 +17,7 @@ describe('MCP server', () => {
     client = new Client({ name: 'repomapper-test-client', version: '0.1.0' });
     transport = new StdioClientTransport({
       command: process.execPath,
-      args: [
-        './node_modules/tsx/dist/cli.mjs',
-        'src/cli.ts',
-        'serve',
-        'tests/fixtures/mcp-project',
-        '--mcp',
-      ],
+      args: ['--import', 'tsx', 'src/cli.ts', 'serve', 'tests/fixtures/mcp-project', '--mcp'],
       cwd: process.cwd(),
       stderr: 'pipe',
     });

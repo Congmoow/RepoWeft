@@ -193,7 +193,7 @@ describe('MCP handlers', () => {
     expect(fullScan.matches).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          path: 'src/mcp/cache.ts',
+          path: 'src/index/project-cache.ts',
           kind: 'symbol',
           name: 'fullScan',
           symbolKind: 'method',

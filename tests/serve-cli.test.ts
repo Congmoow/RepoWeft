@@ -9,7 +9,7 @@ describe('serve CLI', () => {
   test('help 输出包含 serve --mcp 命令', async () => {
     const { stdout } = await execFileAsync(
       process.execPath,
-      ['./node_modules/tsx/dist/cli.mjs', 'src/cli.ts', 'serve', '--help'],
+      ['--import', 'tsx', 'src/cli.ts', 'serve', '--help'],
       { cwd: process.cwd() },
     );
 

@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { describe, expect, test } from 'vitest';
 
 const execFileAsync = promisify(execFile);
-const cliArgs = ['./node_modules/tsx/dist/cli.mjs', 'src/cli.ts'];
+const cliArgs = ['--import', 'tsx', 'src/cli.ts'];
 
 describe('agent-friendly CLI output', () => {
   test('scan --json 输出可解析 JSON', async () => {
