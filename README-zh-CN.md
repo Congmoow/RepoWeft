@@ -2,6 +2,8 @@
 
 # RepoWeft
 
+<img src="images/skill-banner.svg" alt="RepoWeft Agent Skill：本地源码与依赖图" width="100%" />
+
 **先理解代码库，再动手修改。**
 
 面向 AI 编程智能体的 Skill-first、本地优先代码智能工具。

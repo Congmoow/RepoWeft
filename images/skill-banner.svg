@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">RepoWeft Agent Skill</title>
+  <desc id="desc">A gold and graphite illustration of an agent skill weaving source files into a connected local code index.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#101923"/>
+      <stop offset=".62" stop-color="#101820"/>
+      <stop offset="1" stop-color="#1d252c"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ba8a51" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#ba8a51" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f3d39e"/>
+      <stop offset="1" stop-color="#b88a54"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#24323d"/>
+      <stop offset="1" stop-color="#18222b"/>
+    </linearGradient>
+    <pattern id="grid" width="27" height="27" patternUnits="userSpaceOnUse">
+      <path d="M27 0H0V27" fill="none" stroke="#8ea1ad" stroke-opacity=".08"/>
+    </pattern>
+    <clipPath id="clip"><rect x="1" y="1" width="1198" height="318" rx="25"/></clipPath>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="318" rx="25" fill="url(#bg)" stroke="#3e4b53" stroke-width="2"/>
+  <g clip-path="url(#clip)">
+    <rect x="530" y="0" width="670" height="320" fill="url(#grid)"/>
+    <ellipse cx="895" cy="167" rx="340" ry="200" fill="url(#glow)"/>
+    <path d="M0 301H503 M697 301H1200" stroke="#c8a16f" stroke-opacity=".23" stroke-width="1"/>
+    <path d="M575 0v320" stroke="#e5c391" stroke-opacity=".13"/>
+
+    <!-- The brand's woven monogram is made from alternating threads. -->
+    <g transform="translate(51 42)" fill="none" stroke="url(#gold)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="39" height="39" rx="9" stroke="#ad8755" stroke-opacity=".56" stroke-width="1.4"/>
+      <path d="M9 10v19 M19.5 10v19 M30 10v19" opacity=".62"/>
+      <path d="M9 15c5 0 5 9 10.5 9s5.5-9 10.5-9 M9 24c5 0 5-9 10.5-9s5.5 9 10.5 9"/>
+    </g>
+    <text x="102" y="58" fill="#d9c8ae" font-size="14" font-weight="700" letter-spacing="2.4" font-family="Arial, Helvetica, sans-serif">REPOWEFT</text>
+    <text x="102" y="75" fill="#8b9da9" font-size="11" letter-spacing="1.4" font-family="Arial, Helvetica, sans-serif">LOCAL CODE INTELLIGENCE</text>
+
+    <text x="51" y="132" fill="#f2f0eb" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="700" letter-spacing="-1.2">A smarter way</text>
+    <text x="51" y="184" fill="url(#gold)" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="700" letter-spacing="-1.2">into your codebase.</text>
+    <text x="53" y="222" fill="#afbec8" font-family="Arial, Helvetica, sans-serif" font-size="17">An Agent Skill powered by a local structural index.</text>
+    
+    <g font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="12" letter-spacing=".8">
+      <rect x="52" y="252" width="117" height="30" rx="15" fill="#302b24" stroke="#ac8559" stroke-opacity=".9"/>
+      <circle cx="66" cy="267" r="3" fill="#ebc48f"/>
+      <text x="77" y="271" fill="#efd0a0">SKILL-FIRST</text>
+      <rect x="177" y="252" width="124" height="30" rx="15" fill="#15252a" stroke="#4b716f"/>
+      <circle cx="191" cy="267" r="3" fill="#84b9ae"/>
+      <text x="202" y="271" fill="#b0d0c8">LOCAL-FIRST</text>
+      <rect x="309" y="252" width="146" height="30" rx="15" fill="#1b242d" stroke="#516270"/>
+      <circle cx="323" cy="267" r="3" fill="#8fa8b9"/>
+      <text x="334" y="271" fill="#aebdc9">OPTIONAL MCP</text>
+    </g>
+
+    <!-- A small set of source modules threads through the Skill into a graph. -->
+    <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M671 68 C735 68 728 124 793 124 S856 95 918 95 S982 55 1052 55" stroke="#ba925e" stroke-width="2.4"/>
+      <path d="M671 159 C740 159 739 160 793 160 S856 160 918 160 S989 160 1094 160" stroke="#c6a473" stroke-width="2.4"/>
+      <path d="M671 251 C735 251 730 195 793 195 S856 226 918 226 S980 269 1052 269" stroke="#ba925e" stroke-width="2.4"/>
+      <path d="M671 68 C729 68 745 186 793 186 S870 82 918 82 S987 127 1052 127" stroke="#6c9695" stroke-width="1.6" opacity=".68"/>
+      <path d="M671 251 C729 251 745 133 793 133 S870 241 918 241 S987 198 1052 198" stroke="#6c9695" stroke-width="1.6" opacity=".68"/>
+      <path d="M1052 55l42 105-42 109M1052 127l42 33-42 38M1052 55l54 21 42 84-42 83-54 26M1052 127l54-51M1052 198l54 45M1094 160h54" stroke="#648086" stroke-width="1.4" opacity=".63"/>
+      <path d="M918 95l134 174 M918 226L1052 55" stroke="#b78c56" stroke-width="1.2" opacity=".28" stroke-dasharray="4 6"/>
+    </g>
+
+    <!-- Source files -->
+    <g font-family="monospace" font-size="12" font-weight="700" text-anchor="middle">
+      <g transform="translate(619 44)">
+        <rect width="67" height="49" rx="10" fill="#18262f" stroke="#53616b"/>
+        <path d="M14 13h14v17H14z M24 13v5h4" fill="none" stroke="#94a7b6" stroke-width="1.2" stroke-linejoin="round"/>
+        <text x="44" y="29" fill="#bac8d0">TS</text>
+        <circle cx="67" cy="24" r="3.5" fill="#e5be8a"/>
+      </g>
+      <g transform="translate(619 135)">
+        <rect width="67" height="49" rx="10" fill="#18262f" stroke="#53616b"/>
+        <path d="M14 13h14v17H14z M24 13v5h4" fill="none" stroke="#94a7b6" stroke-width="1.2" stroke-linejoin="round"/>
+        <text x="44" y="29" fill="#bac8d0">PY</text>
+        <circle cx="67" cy="24" r="3.5" fill="#e5be8a"/>
+      </g>
+      <g transform="translate(619 227)">
+        <rect width="67" height="49" rx="10" fill="#18262f" stroke="#53616b"/>
+        <path d="M14 13h14v17H14z M24 13v5h4" fill="none" stroke="#94a7b6" stroke-width="1.2" stroke-linejoin="round"/>
+        <text x="44" y="29" fill="#bac8d0">GO</text>
+        <circle cx="67" cy="24" r="3.5" fill="#e5be8a"/>
+      </g>
+    </g>
+
+    <!-- Main Skill card -->
+    <rect x="765" y="79" width="182" height="163" rx="20" fill="#0b1015" opacity=".65" transform="translate(0 6)"/>
+    <rect x="765" y="79" width="182" height="163" rx="20" fill="url(#card)" stroke="url(#gold)" stroke-width="1.6"/>
+    <rect x="774" y="88" width="164" height="145" rx="14" fill="none" stroke="#c4a16f" stroke-opacity=".16"/>
+    <g transform="translate(835 101)" fill="none" stroke="#f0cf9d" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-4 0h22l12 12v28c0 4-3 7-7 7H-4c-4 0-7-3-7-7V7c0-4 3-7 7-7z M18 0v10c0 2 2 3 4 3h8" stroke-width="2"/>
+      <path d="m-1 24-6 5 6 5m17-10 6 5-6 5M10 22l-4 14" stroke-width="1.7"/>
+    </g>
+    <text x="856" y="175" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#f3d8b3">AGENT SKILL</text>
+    <text x="856" y="196" text-anchor="middle" font-family="monospace" font-size="13" fill="#99adaf">SKILL.md</text>
+    <path d="M803 208h106" stroke="#c6a16c" stroke-opacity=".32"/>
+    <text x="856" y="224" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" letter-spacing="1" fill="#b9c4ca">ROUTE • QUERY • VERIFY</text>
+
+    <!-- Code relationship graph -->
+    <g fill="#17242d" stroke="#6e9698" stroke-width="1.8">
+      <circle cx="1052" cy="55" r="9"/>
+      <circle cx="1052" cy="127" r="7"/>
+      <circle cx="1052" cy="198" r="7"/>
+      <circle cx="1052" cy="269" r="9"/>
+      <circle cx="1106" cy="76" r="6"/>
+      <circle cx="1106" cy="243" r="6"/>
+      <circle cx="1148" cy="160" r="7"/>
+    </g>
+    <circle cx="1094" cy="160" r="25" fill="none" stroke="#d4ae77" stroke-opacity=".23"/>
+    <circle cx="1094" cy="160" r="15" fill="#322a22" stroke="#e5bf87" stroke-width="2.6"/>
+    <circle cx="1094" cy="160" r="5.5" fill="#f3d3a0"/>
+    <text x="1094" y="297" text-anchor="middle" fill="#a8b7bd" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" letter-spacing="1.6">CODE GRAPH</text>
+  </g>
+</svg>

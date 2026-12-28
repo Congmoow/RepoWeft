@@ -2,6 +2,8 @@
 
 # RepoWeft
 
+<img src="images/skill-banner.svg" alt="RepoWeft Agent Skill: local source files woven into a code graph" width="100%" />
+
 **Understand the codebase before touching the code.**
 
 Skill-first, local-first code intelligence for AI coding agents.
